@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Block Blast Party</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="A block puzzle for your home screen.">
+<meta name="theme-color" content="#4159b5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Block Blast Party">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="best" aria-label="Best score">
+      <svg viewBox="0 0 24 20" width="26" height="22" aria-hidden="true"><path d="M2 4l5.5 5L12 1l4.500 8L22 4l-2.200 12H4.200z" fill="#ffc83a"/><rect x="4.200" y="17" width="15.600" height="3" rx="1" fill="#f0a51e"/></svg>
+      <span id="bestNum">0</span>
+    </div>
+    <button id="gear" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.600 7.600 0 000-2l2.100-1.600-2-3.500-2.500 1a7.600 7.600 0 00-1.700-1L15 3.200h-4l-.4 2.700a7.600 7.600 0 00-1.700 1l-2.500-1-2 3.500L6.600 11a7.600 7.600 0 000 2l-2.200 1.600 2 3.500 2.500-1a7.600 7.600 0 001.700 1l.4 2.700h4l.4-2.700a7.600 7.600 0 001.700-1l2.500 1 2-3.500zM13 15.500a3.500 3.500 0 110-7 3.500 3.500 0 010 7z"/></svg>
+    </button>
+  </header>
+  <div id="score" aria-live="off">0</div>
+  <div id="combo"></div>
+  <div id="stage"><canvas id="c"></canvas></div>
+</div>
+
+<div id="settings" class="overlay" hidden>
+  <div class="card" role="dialog" aria-label="Settings">
+    <h2>Settings</h2>
+    <button id="sound" class="btn blue">Sound: On</button>
+    <button id="restart" class="btn orange">New game</button>
+    <button id="close" class="btn green">Keep playing</button>
+  </div>
+</div>
+
+<div id="over" class="overlay" hidden>
+  <div class="card" role="dialog" aria-label="Game over">
+    <h2 id="overTitle">No more room!</h2>
+    <p class="label">Score</p>
+    <p id="overScore">0</p>
+    <p class="label">Best <b id="overBest">0</b></p>
+    <button id="again" class="btn green">Play again</button>
+  </div>
+</div>
+
+<script src="logic.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
