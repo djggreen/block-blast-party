@@ -18,17 +18,45 @@
 <body>
 <div id="app">
   <header>
-    <div id="best" aria-label="Best score">
-      <svg viewBox="0 0 24 20" width="26" height="22" aria-hidden="true"><path d="M2 4l5.5 5L12 1l4.500 8L22 4l-2.200 12H4.200z" fill="#ffc83a"/><rect x="4.200" y="17" width="15.600" height="3" rx="1" fill="#f0a51e"/></svg>
-      <span id="bestNum">0</span>
+    <button id="back" class="icon" aria-label="Back">
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div id="best">
+      <svg id="crown" viewBox="0 0 24 20" width="26" height="22" role="img" aria-label="Best score"><path d="M2 4l5.500 5L12 1l4.500 8L22 4l-2.200 12H4.200z" fill="#ffc83a"/><rect x="4.200" y="17" width="15.600" height="3" rx="1" fill="#f0a51e"/></svg>
+      <span id="label">0</span>
     </div>
-    <button id="gear" aria-label="Settings">
+    <button id="gear" class="icon" aria-label="Settings">
       <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.600 7.600 0 000-2l2.100-1.600-2-3.500-2.500 1a7.600 7.600 0 00-1.700-1L15 3.200h-4l-.4 2.700a7.600 7.600 0 00-1.700 1l-2.500-1-2 3.500L6.600 11a7.600 7.600 0 000 2l-2.200 1.600 2 3.500 2.500-1a7.600 7.600 0 001.700 1l.4 2.700h4l.4-2.700a7.600 7.600 0 001.700-1l2.500 1 2-3.500zM13 15.500a3.500 3.500 0 110-7 3.500 3.500 0 010 7z"/></svg>
     </button>
   </header>
-  <div id="score" aria-live="off">0</div>
+  <div id="goals" hidden></div>
+  <div id="score">0</div>
   <div id="combo"></div>
   <div id="stage"><canvas id="c"></canvas></div>
+</div>
+
+<div id="home" class="screen">
+  <img src="icon-512.png" alt="" width="132" height="132">
+  <h1>Block Blast<br>Party</h1>
+  <button id="goClassic" class="btn green">Classic<small></small></button>
+  <button id="goDaily" class="btn purple">Daily<small></small></button>
+  <button id="goAdventure" class="btn orange">Adventure<small></small></button>
+</div>
+
+<div id="daily" class="screen" hidden>
+  <div class="bar"><button class="icon toHome" aria-label="Back to home">&#10094;</button><h2 id="month"></h2><span class="icon"></span></div>
+  <p id="streak"></p>
+  <div id="days"></div>
+  <p class="hint">Collect the gems on each day's board. Tap a past day to catch up.</p>
+  <button id="playDaily" class="btn green">Play today</button>
+</div>
+
+<div id="map" class="screen" hidden>
+  <div class="bar"><button class="icon toHome" aria-label="Back to home">&#10094;</button><h2 id="chapter"></h2><span class="icon"></span></div>
+  <p id="progress"></p>
+  <div id="picture"><canvas id="art"></canvas><div id="levels"></div></div>
+  <div id="pager"><button id="prev" class="icon" aria-label="Previous picture">&#10094;</button><span id="page"></span><button id="next" class="icon" aria-label="Next picture">&#10095;</button></div>
+  <button id="playLevel" class="btn green"></button>
 </div>
 
 <div id="settings" class="overlay" hidden>
@@ -41,16 +69,18 @@
 </div>
 
 <div id="over" class="overlay" hidden>
-  <div class="card" role="dialog" aria-label="Game over">
-    <h2 id="overTitle">No more room!</h2>
+  <div class="card" role="dialog" aria-label="Result">
+    <h2 id="overTitle"></h2>
     <p class="label">Score</p>
     <p id="overScore">0</p>
-    <p class="label">Best <b id="overBest">0</b></p>
-    <button id="again" class="btn green">Play again</button>
+    <p class="label" id="overNote"></p>
+    <button id="again" class="btn green"></button>
+    <div class="pair"><button id="share" class="btn blue">Share</button><button id="leave" class="btn blue">Menu</button></div>
   </div>
 </div>
 
 <script src="logic.js"></script>
+<script src="levels.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

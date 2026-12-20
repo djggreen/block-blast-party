@@ -34,7 +34,8 @@
     return { id, weight, cells, h: rows.length, w: rows[0].length };
   });
 
-  const emptyBoard = () => new Array(N * N).fill(0); // 0 = empty, 1..7 = color
+  // 0 = empty. Otherwise color (1..7) + 8 * gem (0 = none, 1..3 = gem type).
+  const emptyBoard = () => new Array(N * N).fill(0);
 
   function fits(board, shape, r, c) {
     if (r < 0 || c < 0 || r + shape.h > N || c + shape.w > N) return false;
@@ -57,9 +58,10 @@
   }
 
   // Places a shape and clears full lines. Returns the new board and what was cleared.
-  function place(board, shape, r, c, color) {
+  // `value` is one number for every cell, or an array with one number per cell.
+  function place(board, shape, r, c, value) {
     const full = board.slice();
-    for (const [dr, dc] of shape.cells) full[(r + dr) * N + c + dc] = color;
+    shape.cells.forEach(([dr, dc], i) => { full[(r + dr) * N + c + dc] = Array.isArray(value) ? value[i] : value; });
     const rows = [], cols = [];
     for (let i = 0; i < N; i++) {
       let row = true, col = true;

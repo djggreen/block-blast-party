@@ -15,4 +15,14 @@ A block puzzle that runs in the browser and installs to an iPhone home screen. A
 - Each clearing move builds your combo, which multiplies line points. Three moves in a row without a clear ends it.
 - The game ends when none of your remaining pieces fit. Every set of three can be placed in at least one order.
 
+## Modes
+
+- **Classic:** endless play for a high score.
+- **Daily:** a new board every day. Collect its gems to keep your streak going.
+- **Adventure:** 60 levels with gem or score goals. Each one you beat uncovers a piece of a picture.
+
+Progress is saved on the phone itself.
+
+When changing any file, also raise the version number at the top of `sw.js` so phones pick up the update.
+
 There is no build step: these are plain HTML, CSS and JavaScript files.

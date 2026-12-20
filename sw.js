@@ -1,10 +1,12 @@
-// Opens instantly from the saved copy (so it works offline) and refreshes that
-// copy in the background. Updates show up the next time the game is opened.
-const CACHE = 'block-blast-party-v1';
-const FILES = ['./', 'index.html', 'style.css', 'logic.js', 'game.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+// Opens instantly from the saved copy, so the game works offline.
+// To release an update, change the number below: phones then fetch every file fresh.
+const CACHE = 'block-blast-party-v2';
+const FILES = ['./', 'index.html', 'style.css', 'logic.js', 'levels.js', 'game.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -13,10 +15,5 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  const fresh = fetch(e.request).then(async res => {
-    if (res.ok) await (await caches.open(CACHE)).put(e.request, res.clone());
-    return res;
-  });
-  e.waitUntil(fresh.catch(() => {}));
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fresh));
+  e.respondWith(caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true })).then(hit => hit || fetch(e.request)));
 });
