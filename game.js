@@ -105,29 +105,45 @@
   }
 
   // ---------- sound ----------
-  let ac = null;
+  let ac = null, out = null;
+  // 'playback' lets an iPhone play sound with the silent switch on; 'auto' is the normal behavior.
+  function session(type) {
+    try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) { /* older iOS */ }
+  }
   function unlock() {
     if (!meta.sound) return;
     try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      if (ac.state !== 'running') ac.resume();
+      session('playback');
+      if (!ac || ac.state === 'closed') {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        out = ac.createGain(); out.gain.value = 2.2;
+        const limit = ac.createDynamicsCompressor(); // keeps stacked notes from crackling
+        out.connect(limit); limit.connect(ac.destination);
+      }
+      // iOS can also report 'interrupted' after a call or app switch.
+      if (ac.state !== 'running') { const p = ac.resume(); if (p) p.catch(() => {}); }
     } catch (e) { ac = null; }
   }
+  function hush() { if (ac && ac.state === 'running') ac.suspend().catch(() => {}); }
+  // iPhones only allow sound to start when a touch ends, not when it begins.
+  ['touchend', 'pointerup', 'click'].forEach(n => document.addEventListener(n, unlock, true));
+
+  // Notes made while the sound is still waking up play as soon as it does.
   function tone(freq, at, len, type, vol, slide) {
-    if (!meta.sound || !ac || ac.state !== 'running') return;
+    if (!meta.sound || !ac) return;
     const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t);
     if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + len);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
     g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    o.connect(g).connect(ac.destination);
+    o.connect(g); g.connect(out);
     o.start(t); o.stop(t + len + 0.02);
   }
   const sfx = {
     pick: () => tone(420, 0, 0.07, 'sine', 0.12, 560),
-    drop: () => { tone(190, 0, 0.1, 'triangle', 0.3, 110); tone(700, 0, 0.04, 'sine', 0.06); },
-    nope: () => tone(220, 0, 0.12, 'sine', 0.12, 150),
+    drop: () => { tone(440, 0, 0.1, 'triangle', 0.3, 260); tone(900, 0, 0.04, 'sine', 0.1); },
+    nope: () => tone(360, 0, 0.14, 'triangle', 0.16, 250),
     clear: (lines, c) => {
       const root = 440 * Math.pow(2, Math.min(c - 1, 12) / 12);
       [1, 1.25, 1.5, 2, 2.5, 3].slice(0, 2 + Math.min(lines, 4)).forEach((m, i) => tone(root * m, i * 0.06, 0.28, 'triangle', 0.2));
@@ -359,7 +375,7 @@
   $('back').onclick = goBack;
   $('gear').onclick = () => { unlock(); if (!over) { hud(); $('settings').hidden = false; } };
   $('close').onclick = () => { $('settings').hidden = true; };
-  $('sound').onclick = () => { meta.sound = !meta.sound; unlock(); hud(); saveMeta(); sfx.pick(); };
+  $('sound').onclick = () => { meta.sound = !meta.sound; hud(); saveMeta(); if (meta.sound) { unlock(); sfx.clear(1, 1); } else { hush(); session('auto'); } };
   $('restart').onclick = () => start(mode, tag, true);
   $('again').onclick = () => {
     unlock();
@@ -557,7 +573,7 @@
   new ResizeObserver(resize).observe($('stage'));
   let openedOn = today();
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
+    if (document.hidden) { hush(); return; } // the next touch wakes the sound again
     running = false; wake();
     if (openedOn !== today()) { // a new day started while the app was in the background
       openedOn = today();

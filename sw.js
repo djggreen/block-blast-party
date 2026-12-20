@@ -1,6 +1,6 @@
 // Opens instantly from the saved copy, so the game works offline.
 // To release an update, change the number below: phones then fetch every file fresh.
-const CACHE = 'block-blast-party-v2';
+const CACHE = 'block-blast-party-v3';
 const FILES = ['./', 'index.html', 'style.css', 'logic.js', 'levels.js', 'game.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
