@@ -31,7 +31,8 @@
 
   // ---------- state ----------
   // meta holds everything that outlives one game. adv = levels beaten, days = {date: 2 on the day, 1 caught up later}.
-  let meta = { best: 0, sound: true, adv: 0, days: {} };
+  // advWeek = the Monday (YYYY-MM-DD) that the current Adventure levels belong to.
+  let meta = { best: 0, sound: true, adv: 0, advWeek: '', days: {} };
   let mode = 'classic', tag = null;   // tag = date (daily) or level index (adventure)
   let board = null, tray = [], score = 0, combo = 0, misses = 0, over = false, won = false;
   let left = null, target = 0, deals = 0, beatBest = false, startBest = 0;
@@ -41,7 +42,7 @@
   const saveMeta = () => write(META, meta);
   function save() {
     write(SLOT[mode], mode !== 'classic' && over ? null
-      : { board, tray, score, combo, misses, over, left, target, deals, tag, startBest, beatBest });
+      : { board, tray, score, combo, misses, over, left, target, deals, tag, startBest, beatBest, week: meta.advWeek });
   }
   function loadMeta() {
     const m = read(META), old = read(KEY);
@@ -53,7 +54,7 @@
   function saved(m, wantTag) {
     const s = read(SLOT[m]);
     const ok = s && Array.isArray(s.board) && s.board.length === N * N && Array.isArray(s.tray) && s.tray.length === 3 &&
-      s.tray.every(p => p === null || (L.SHAPES[p.id] && COLORS[p.color])) && (m === 'classic' || s.tag === wantTag);
+      s.tray.every(p => p === null || (L.SHAPES[p.id] && COLORS[p.color])) && (m === 'classic' || s.tag === wantTag) && (m !== 'adventure' || s.week === meta.advWeek);
     return ok ? s : null;
   }
 
@@ -68,6 +69,21 @@
     while (meta.days[dateKey(d.getFullYear(), d.getMonth(), d.getDate())] === 2) { n++; d.setDate(d.getDate() - 1); }
     return n;
   }
+
+  // Adventure starts over with new levels at midnight every Monday.
+  function weekOf() {
+    const d = new Date();
+    d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+    return dateKey(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+  const resetNote = () => { const n = 7 - (new Date().getDay() + 6) % 7; return n === 1 ? 'New levels tomorrow' : 'New levels in ' + n + ' days'; };
+  function rollWeek() {
+    const w = weekOf();
+    if (meta.advWeek === w) return false;
+    meta.advWeek = w; meta.adv = 0; saveMeta(); write(SLOT.adventure, null);
+    return true;
+  }
+  const chapterOf = i => V.chapter(i, meta.advWeek);
 
   function newTray() {
     // Daily deals are seeded so everyone gets the same luck for the same moves.
@@ -93,7 +109,7 @@
       left = s.left || null; target = s.target || 0; deals = s.deals || 0;
       startBest = s.startBest || 0; beatBest = !!s.beatBest;
     } else {
-      const lv = m === 'daily' ? V.daily(t) : m === 'adventure' ? V.adventure(t) : { board: L.emptyBoard(), gems: null, target: 0 };
+      const lv = m === 'daily' ? V.daily(t) : m === 'adventure' ? V.adventure(t, meta.advWeek) : { board: L.emptyBoard(), gems: null, target: 0 };
       board = lv.board.slice(); left = lv.gems; target = lv.target;
       score = 0; combo = 0; misses = 0; over = false; deals = 0;
       startBest = meta.best; beatBest = false;
@@ -192,7 +208,7 @@
     $('app').classList.toggle('goal', !classic);
     $('goals').hidden = classic;
     if (left) {
-      const all = (mode === 'daily' ? V.daily(tag) : V.adventure(tag)).gems;
+      const all = (mode === 'daily' ? V.daily(tag) : V.adventure(tag, meta.advWeek)).gems;
       $('goals').innerHTML = left.map((n, g) => all[g] ? '<span class="' + (n ? '' : 'done') + '">' + gemSvg(g) + (n || '&#10003;') + '</span>' : '').join('');
     } else if (target) {
       $('goals').innerHTML = '<div id="track"><i style="width:' + Math.min(100, score / target * 100) + '%"></i></div><span>' + target + '</span>';
@@ -254,7 +270,7 @@
     }
     if (mode !== 'classic' && (left ? left.every(n => !n) : score >= target)) {
       won = true; over = true;
-      if (mode === 'adventure') meta.adv = Math.max(meta.adv, tag + 1);
+      if (mode === 'adventure') { if (!rollWeek()) meta.adv = Math.max(meta.adv, tag + 1); } // a win from last week's levels doesn't count
       else meta.days[tag] = Math.max(meta.days[tag] || 0, tag === today() ? 2 : 1);
       saveMeta(); sfx.best();
       overTimer = setTimeout(showOver, 1300);
@@ -290,19 +306,19 @@
     ['home', 'daily', 'map'].forEach(s => { $(s).hidden = s !== name; });
     $('over').hidden = true; $('settings').hidden = true;
     $('app').style.visibility = name === 'game' ? '' : 'hidden';
-    const bg = name === 'map' ? V.CHAPTERS[page].bg
+    const bg = name === 'map' ? chapterOf(page).bg
       : name === 'daily' || (name === 'game' && mode === 'daily') ? '#6a44b0'
-        : name === 'game' && mode === 'adventure' ? V.CHAPTERS[Math.floor(tag / V.PER)].bg : '#4159b5';
+        : name === 'game' && mode === 'adventure' ? chapterOf(Math.floor(tag / V.PER)).bg : '#4159b5';
     document.documentElement.style.setProperty('--bg', bg);
     document.querySelector('meta[name=theme-color]').content = bg;
   }
   function goHome() {
-    resetEffects(); show('home');
+    rollWeek(); resetEffects(); show('home');
     const c = saved('classic');
     $('goClassic').lastChild.textContent = c && !c.over && c.score ? 'Continue at ' + c.score : 'Best ' + meta.best;
     const n = streak();
     $('goDaily').lastChild.textContent = meta.days[today()] ? 'Done for today. Streak: ' + n : n ? 'Keep your ' + n + '-day streak' : niceDate(today());
-    $('goAdventure').lastChild.textContent = meta.adv >= V.COUNT ? 'All levels complete' : 'Level ' + (meta.adv + 1);
+    $('goAdventure').lastChild.textContent = (meta.adv >= V.COUNT ? 'All ' + V.COUNT + ' done' : 'Level ' + (meta.adv + 1)) + '. ' + resetNote();
   }
   function goDaily() {
     resetEffects(); show('daily');
@@ -326,14 +342,16 @@
     $('playDaily').textContent = meta.days[t] ? 'Play today again' : saved('daily', t) ? 'Continue today' : 'Play today';
   }
   function goMap(p) {
+    rollWeek();
     const next = Math.min(meta.adv, V.COUNT - 1);
     page = p === undefined ? Math.floor(next / V.PER) : p;
     resetEffects(); show('map');
-    const ch = V.CHAPTERS[page], found = Math.max(0, Math.min(V.PER, meta.adv - page * V.PER));
+    const ch = chapterOf(page), found = Math.max(0, Math.min(V.PER, meta.adv - page * V.PER));
     $('chapter').textContent = ch.name;
     $('progress').textContent = found === V.PER ? 'Picture complete!' : found + ' of ' + V.PER + ' pieces found';
-    $('page').textContent = (page + 1) + ' of ' + V.CHAPTERS.length;
-    $('prev').disabled = page === 0; $('next').disabled = page === V.CHAPTERS.length - 1;
+    $('page').textContent = (page + 1) + ' of ' + V.COUNT / V.PER;
+    $('prev').disabled = page === 0; $('next').disabled = page === V.COUNT / V.PER - 1;
+    $('resets').textContent = resetNote() + ' (every Monday)';
     const a = $('art'), g = a.getContext('2d'), u = 48;
     a.width = 16 * u; a.height = 12 * u;
     g.fillStyle = ch.sky; g.fillRect(0, 0, a.width, a.height);
@@ -344,6 +362,7 @@
       b.textContent = n + 1;
       b.setAttribute('aria-label', 'Level ' + (n + 1) + (n < meta.adv ? ', complete' : n > meta.adv ? ', locked' : ''));
       b.className = n < meta.adv ? 'won' : n === meta.adv ? 'now' : '';
+      b.style.gridColumn = 'span ' + (i >= 4 && i < 7 ? 4 : 3); // rows of 4, 3 and 4 pieces
       b.disabled = n > meta.adv;
       b.onclick = () => { unlock(); start('adventure', n); };
       box.append(b);
@@ -578,6 +597,7 @@
     if (openedOn !== today()) { // a new day started while the app was in the background
       openedOn = today();
       if (!$('home').hidden) goHome(); else if (!$('daily').hidden) goDaily();
+      else if (!$('map').hidden || (mode === 'adventure' && $('app').style.visibility !== 'hidden' && weekOf() !== meta.advWeek)) goMap();
     }
   });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

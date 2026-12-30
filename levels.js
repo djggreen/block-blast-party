@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const L = typeof module !== 'undefined' && module.exports ? require('./logic.js') : root.Logic;
-  const N = L.N, PER = 12;
+  const N = L.N, PER = 11; // pieces per picture
 
   // The same text always gives the same sequence of numbers.
   function rng(text) {
@@ -52,8 +52,9 @@
     return { board, target: 0, gems };
   }
 
-  const COUNT = 5 * PER;
-  const adventure = n => build('adventure-' + n, n / (COUNT - 1), n % 3 === 2 ? 'score' : 'gems');
+  // A fresh set of levels every week; `week` is that week's Monday as YYYY-MM-DD.
+  const COUNT = 9 * PER;
+  const adventure = (n, week) => build('adventure-' + week + '-' + n, n / (COUNT - 1), n % 3 === 2 ? 'score' : 'gems');
   const daily = date => build('daily-' + date, 0.25 + 0.5 * rng('hard-' + date)(), 'gems');
 
   // Puts gems on newly dealt pieces while the goal still needs more than are in play.
@@ -77,7 +78,7 @@
     return pieces;
   }
 
-  // 16 x 12 pictures. Each of a chapter's 12 levels uncovers a 4 x 4 piece.
+  // 16 x 12 pictures. Each of a chapter's 11 levels uncovers one piece of it.
   const CHAPTERS = [
     { name: 'Set Sail', bg: '#4159b5', sky: '#7fb2f0', art: [
       'yyy.....w.......', 'yyy.....ww......', 'yy.....rww......', '......rrwww.....',
@@ -98,10 +99,31 @@
     { name: 'In Bloom', bg: '#37703f', sky: '#a9dcf5', art: [
       '.....pp..pp.....', '....pppppppp....', '....ppyyyypp....', '.....pyyyyp.....',
       '....ppyyyypp....', '....pppppppp....', '.....ppggpp.....', '.......gg.......',
-      '...gg..gg..gg...', '....gggggggg....', '.......gg.......', 'nnnnnnnnnnnnnnnn'] }
+      '...gg..gg..gg...', '....gggggggg....', '.......gg.......', 'nnnnnnnnnnnnnnnn'] },
+    { name: 'Peak View', bg: '#2d6a87', sky: '#ffd9a8', art: [
+      '............yy..', '...........yyyy.', '......w.....yy..', '.....www........',
+      '....wwbbw.......', '...wbbbbbw..w...', '..bbbbbbbbbwww..', '.bbbbbbbbbbbbbw.',
+      'bbbbbbbbbbbbbbbb', 'gggggggggggggggg', 'ggnggggggggggngg', 'gggggggggggggggg'] },
+    { name: 'Sweet Treat', bg: '#a8436a', sky: '#ffe3ef', art: [
+      '.......r........', '......pppp......', '.....pppppp.....', '.....pwpppp.....',
+      '....yyyyyyyy....', '....yyyyyyyy....', '.....oooooo.....', '.....oyoyoo.....',
+      '......oooo......', '......oyoo......', '.......oo.......', '.......o........'] },
+    { name: 'Home Sweet Home', bg: '#7a3b2e', sky: '#9fd3f5', art: [
+      '...........nn...', '.......rr..nn...', '......rrrr.nn...', '.....rrrrrrnn...',
+      '....rrrrrrrr....', '...rrrrrrrrrr...', '....wwwwwwww....', '....wccwwccw....',
+      '....wccwwccw....', '....wwwnnwww....', 'gggggwwnnwwggggg', 'gggggggggggggggg'] },
+    { name: 'Flutter', bg: '#7d3a91', sky: '#c8f0d0', art: [
+      '......k..k......', '..ppp..kk..ppp..', '.ppppp.kk.ppppp.', '.ppypppkkpppypp.',
+      '.ppppppkkpppppp.', '..pppppkkppppp..', '..ccccckkccccc..', '.ccyccckkcccycc.',
+      '.cccccckkcccccc.', '..cccc.kk.cccc..', '...cc..kk..cc...', '................'] }
   ];
+  // The pictures come in a different order each week.
+  function chapter(i, week) {
+    const [y, m, d] = week.split('-').map(Number), shift = Math.round(Date.UTC(y, m - 1, d) / 604800000);
+    return CHAPTERS[(i + shift) % CHAPTERS.length];
+  }
 
-  const api = { rng, shuffle, adventure, daily, addGems, CHAPTERS, PER, COUNT };
+  const api = { rng, shuffle, adventure, daily, addGems, chapter, CHAPTERS, PER, COUNT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Levels = api;
 })(typeof self !== 'undefined' ? self : this);

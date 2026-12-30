@@ -47,7 +47,7 @@ h1 { text-align: center; font-size: 42px; line-height: 1.05; font-weight: 800; m
 #days .won { background: #ffd45e; color: #3a2600; }
 #picture { position: relative; width: min(92vw, 420px, 70vh); aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 5px #17204c; }
 #art { position: absolute; inset: 0; width: 100%; height: 100%; }
-#levels { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); }
+#levels { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: repeat(3, 1fr); }
 #levels button { border: 1px solid #39457f; background: #222d63; font-size: 22px; font-weight: 800; }
 #levels button:disabled { color: #8e99cc; }
 #levels .won { background: none; border-color: transparent; color: transparent; }

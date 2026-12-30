@@ -19,7 +19,7 @@ A block puzzle that runs in the browser and installs to an iPhone home screen. A
 
 - **Classic:** endless play for a high score.
 - **Daily:** a new board every day. Collect its gems to keep your streak going.
-- **Adventure:** 60 levels with gem or score goals. Each one you beat uncovers a piece of a picture.
+- **Adventure:** 99 levels with gem or score goals. Each one you beat uncovers a piece of a picture. Every Monday brings 99 new levels and starts you back at level 1.
 
 Progress is saved on the phone itself.
 
