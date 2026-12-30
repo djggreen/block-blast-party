@@ -26,3 +26,4 @@ Progress is saved on the phone itself.
 When changing any file, also raise the version number at the top of `sw.js` so phones pick up the update.
 
 There is no build step: these are plain HTML, CSS and JavaScript files.
+
